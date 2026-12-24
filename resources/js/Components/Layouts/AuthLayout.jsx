@@ -1,27 +1,13 @@
-import { Link } from '@inertiajs/react';
-import { useTheme } from '@/Contexts/ThemeContext';
+import Logo from '@/Components/Shared/Logo';
 
 export default function AuthLayout({ children }) {
-    const { theme } = useTheme();
-
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8" data-theme={theme}>
-            <div className="w-full max-w-md">
-                {/* Logo */}
-                <div className="text-center mb-8">
-                    <Link href="/" className="inline-flex items-center gap-2">
-                        <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center">
-                            <span className="text-white font-bold">SR</span>
-                        </div>
-                        <span className="text-xl font-bold text-gray-900">Starkit React</span>
-                    </Link>
-                </div>
+        <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+            <Logo size="lg" className="mb-8" />
 
-                {/* Form Card */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-                    {children}
-                </div>
+            <div className="w-full max-w-md rounded-xl border border-gray-200 bg-surface p-6 shadow-sm sm:p-8">
+                {children}
             </div>
-        </div>
+        </main>
     );
 }

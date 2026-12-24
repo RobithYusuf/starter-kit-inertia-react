@@ -1,69 +1,55 @@
+import { ExclamationTriangleIcon, InformationCircleIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
-import Modal from './Modal';
 import Button from './Button';
+import Modal from './Modal';
+
+const VARIANTS = {
+    danger: {
+        icon: TrashIcon,
+        color: 'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400',
+        button: 'danger',
+    },
+    warning: {
+        icon: ExclamationTriangleIcon,
+        color: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-500/15 dark:text-yellow-400',
+        button: 'primary',
+    },
+    info: {
+        icon: InformationCircleIcon,
+        color: 'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+        button: 'primary',
+    },
+};
 
 /**
- * ConfirmModal Component
- * A confirmation dialog with customizable actions
+ * Ask for confirmation before an action.
+ *
+ * @param {function} onConfirm - May return a promise, the button shows a spinner until it settles
+ * @param {boolean} loading - Alternative to a promise, e.g. for Inertia visits
  */
 export default function ConfirmModal({
     isOpen = false,
     onClose,
     onConfirm,
-    title = 'Konfirmasi',
-    message = 'Apakah Anda yakin ingin melanjutkan?',
-    confirmText = 'Ya, Lanjutkan',
-    cancelText = 'Batal',
-    variant = 'danger', // danger, warning, info
+    title = 'Are you sure?',
+    message = 'This action cannot be undone.',
+    confirmText = 'Confirm',
+    cancelText = 'Cancel',
+    variant = 'danger',
     loading = false,
     icon,
 }) {
-    const [isLoading, setIsLoading] = useState(false);
-
-    // Variant styles
-    const variants = {
-        danger: {
-            iconBg: 'bg-red-100',
-            iconColor: 'text-red-600',
-            buttonVariant: 'danger',
-            defaultIcon: (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-            ),
-        },
-        warning: {
-            iconBg: 'bg-yellow-100',
-            iconColor: 'text-yellow-600',
-            buttonVariant: 'primary',
-            defaultIcon: (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            ),
-        },
-        info: {
-            iconBg: 'bg-blue-100',
-            iconColor: 'text-blue-600',
-            buttonVariant: 'primary',
-            defaultIcon: (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            ),
-        },
-    };
-
-    const currentVariant = variants[variant] || variants.danger;
+    const [isPending, setIsPending] = useState(false);
+    const { icon: Icon, color, button } = VARIANTS[variant] ?? VARIANTS.danger;
+    const isBusy = isPending || loading;
 
     const handleConfirm = async () => {
-        if (onConfirm) {
-            setIsLoading(true);
-            try {
-                await onConfirm();
-            } finally {
-                setIsLoading(false);
-            }
+        setIsPending(true);
+
+        try {
+            await onConfirm?.();
+        } finally {
+            setIsPending(false);
         }
     };
 
@@ -72,42 +58,22 @@ export default function ConfirmModal({
             isOpen={isOpen}
             onClose={onClose}
             size="sm"
+            label={title}
             showCloseButton={false}
-            closeOnOverlay={!isLoading && !loading}
-            closeOnEscape={!isLoading && !loading}
+            closeOnOverlay={!isBusy}
+            closeOnEscape={!isBusy}
         >
-            <div className="text-center py-4">
-                {/* Icon */}
-                <div className={`mx-auto w-14 h-14 rounded-full ${currentVariant.iconBg} flex items-center justify-center mb-4`}>
-                    <span className={currentVariant.iconColor}>
-                        {icon || currentVariant.defaultIcon}
-                    </span>
+            <div className="py-4 text-center">
+                <div className={`mx-auto mb-4 flex size-14 items-center justify-center rounded-full ${color}`}>
+                    {icon ?? <Icon className="size-6" />}
                 </div>
-
-                {/* Title */}
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {title}
-                </h3>
-
-                {/* Message */}
-                <p className="text-gray-600 mb-6">
-                    {message}
-                </p>
-
-                {/* Actions */}
-                <div className="flex gap-3 justify-center">
-                    <Button
-                        variant="secondary"
-                        onClick={onClose}
-                        disabled={isLoading || loading}
-                    >
+                <h3 className="mb-2 text-lg font-semibold text-gray-900">{title}</h3>
+                <p className="mb-6 text-gray-600">{message}</p>
+                <div className="flex justify-center gap-3">
+                    <Button variant="secondary" onClick={onClose} disabled={isBusy}>
                         {cancelText}
                     </Button>
-                    <Button
-                        variant={currentVariant.buttonVariant}
-                        onClick={handleConfirm}
-                        loading={isLoading || loading}
-                    >
+                    <Button variant={button} onClick={handleConfirm} loading={isBusy}>
                         {confirmText}
                     </Button>
                 </div>

@@ -1,161 +1,134 @@
-import { useState, createContext, useContext } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 
-// Tab context
 const TabContext = createContext(null);
 
+const SIZES = {
+    sm: 'px-3 py-1.5 text-sm',
+    md: 'px-4 py-2 text-sm',
+    lg: 'px-6 py-3 text-base',
+};
+
+const VARIANTS = {
+    default: {
+        list: 'border-b border-gray-200',
+        tab: '-mb-px border-b-2',
+        active: 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400',
+        inactive: 'border-transparent text-gray-600 hover:text-gray-900',
+    },
+    underline: {
+        list: '',
+        tab: 'border-b-2',
+        active: 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400',
+        inactive: 'border-transparent text-gray-600 hover:text-gray-900',
+    },
+    pills: {
+        list: 'w-fit rounded-lg bg-gray-100 p-1',
+        tab: 'rounded-md',
+        active: 'bg-surface text-gray-900 shadow-sm',
+        inactive: 'text-gray-600 hover:text-gray-900',
+    },
+};
+
 /**
- * Tabs Component
- * A tabbed navigation component
+ * Tab navigation. Use "value" with "onChange" to control the active tab, or
+ * "defaultValue" to let the component manage it.
+ *
+ * @param {'default'|'pills'|'underline'} variant
  */
 export default function Tabs({
     children,
     defaultValue,
     value,
     onChange,
-    variant = 'default', // default, pills, underline
+    variant = 'default',
     size = 'md',
     className = '',
 }) {
     const [internalValue, setInternalValue] = useState(defaultValue);
-    
-    const currentValue = value !== undefined ? value : internalValue;
-    
-    const handleChange = (newValue) => {
-        if (value === undefined) {
-            setInternalValue(newValue);
-        }
+    const id = useId();
+
+    const select = (newValue) => {
+        setInternalValue(newValue);
         onChange?.(newValue);
     };
 
     return (
-        <TabContext.Provider value={{ value: currentValue, onChange: handleChange, variant, size }}>
-            <div className={className}>
-                {children}
-            </div>
-        </TabContext.Provider>
+        <TabContext
+            value={{ id, value: value ?? internalValue, select, styles: VARIANTS[variant] ?? VARIANTS.default, size }}
+        >
+            <div className={className}>{children}</div>
+        </TabContext>
     );
 }
 
-/**
- * TabList Component
- * Container for tab triggers
- */
 export function TabList({ children, className = '' }) {
-    const context = useContext(TabContext);
-    
-    // Variant styles
-    const variants = {
-        default: 'border-b border-gray-200',
-        pills: 'bg-gray-100 p-1 rounded-lg',
-        underline: '',
+    const { styles } = useContext(TabContext);
+
+    const handleKeyDown = (event) => {
+        const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]:not(:disabled)')];
+        const index = tabs.indexOf(document.activeElement);
+        const nextIndex = {
+            ArrowRight: (index + 1) % tabs.length,
+            ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+
+        if (nextIndex !== undefined) {
+            event.preventDefault();
+            tabs[nextIndex].focus();
+            tabs[nextIndex].click();
+        }
     };
 
     return (
-        <div
-            className={`
-                flex gap-1
-                ${variants[context?.variant] || variants.default}
-                ${className}
-            `}
-            role="tablist"
-        >
-            {children}
+        <div className="overflow-x-auto overflow-y-hidden">
+            <div role="tablist" onKeyDown={handleKeyDown} className={`flex gap-1 ${styles.list} ${className}`}>
+                {children}
+            </div>
         </div>
     );
 }
 
-/**
- * TabTrigger Component
- * Individual tab button
- */
 export function TabTrigger({ value, children, disabled = false, className = '' }) {
     const context = useContext(TabContext);
-    const isActive = context?.value === value;
-
-    // Size styles
-    const sizes = {
-        sm: 'px-3 py-1.5 text-sm',
-        md: 'px-4 py-2 text-sm',
-        lg: 'px-6 py-3 text-base',
-    };
-
-    // Variant styles
-    const getVariantStyles = () => {
-        switch (context?.variant) {
-            case 'pills':
-                return isActive
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/50';
-            case 'underline':
-                return isActive
-                    ? 'text-primary-600 border-b-2 border-primary-600'
-                    : 'text-gray-600 hover:text-gray-900 border-b-2 border-transparent';
-            default:
-                return isActive
-                    ? 'text-primary-600 border-b-2 border-primary-600 -mb-px'
-                    : 'text-gray-600 hover:text-gray-900 border-b-2 border-transparent -mb-px';
-        }
-    };
+    const { styles } = context;
+    const isActive = context.value === value;
 
     return (
         <button
             type="button"
             role="tab"
+            id={`${context.id}-tab-${value}`}
+            aria-controls={`${context.id}-panel-${value}`}
             aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
             disabled={disabled}
-            onClick={() => context?.onChange(value)}
-            className={`
-                font-medium transition-all duration-200
-                focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:ring-offset-2
-                disabled:opacity-50 disabled:cursor-not-allowed
-                ${sizes[context?.size] || sizes.md}
-                ${context?.variant === 'pills' ? 'rounded-md' : ''}
-                ${getVariantStyles()}
-                ${className}
-            `}
+            onClick={() => context.select(value)}
+            className={`inline-flex items-center gap-2 font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 disabled:opacity-50 ${SIZES[context.size] ?? SIZES.md} ${styles.tab} ${isActive ? styles.active : styles.inactive} ${className}`}
         >
             {children}
         </button>
     );
 }
 
-/**
- * TabContent Component
- * Container for tab panels
- */
 export function TabContent({ children, className = '' }) {
-    return (
-        <div className={`mt-4 ${className}`}>
-            {children}
-        </div>
-    );
+    return <div className={`mt-4 ${className}`}>{children}</div>;
 }
 
-/**
- * TabPanel Component
- * Individual tab panel content
- */
 export function TabPanel({ value, children, className = '' }) {
     const context = useContext(TabContext);
-    const isActive = context?.value === value;
 
-    if (!isActive) return null;
+    if (context.value !== value) return null;
 
     return (
         <div
             role="tabpanel"
+            id={`${context.id}-panel-${value}`}
+            aria-labelledby={`${context.id}-tab-${value}`}
             className={`animate-fade-in ${className}`}
         >
             {children}
-            <style>{`
-                @keyframes fade-in {
-                    from { opacity: 0; transform: translateY(4px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-                .animate-fade-in {
-                    animation: fade-in 0.2s ease-out;
-                }
-            `}</style>
         </div>
     );
 }

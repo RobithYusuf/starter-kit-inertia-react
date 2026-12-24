@@ -1,26 +1,37 @@
-import { useEffect, useRef, useState, useCallback, useId } from 'react';
+import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useEffect, useEffectEvent, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { getModalContainer } from '@/Utils/portal';
 
+const SIZES = {
+    sm: 'max-w-md',
+    md: 'max-w-lg',
+    lg: 'max-w-2xl',
+    xl: 'max-w-4xl',
+    full: 'max-w-full',
+};
+
+const FOCUSABLE =
+    'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
 /**
- * Modal Component
- * A flexible modal/dialog component with portal rendering
- * 
- * @param {boolean} isOpen - Whether the modal is open
- * @param {function} onClose - Callback when modal should close
- * @param {string} title - Modal title
- * @param {React.ReactNode} children - Modal content
- * @param {string} size - Modal size: 'sm' | 'md' | 'lg' | 'xl' | 'full'
- * @param {boolean} closeOnOverlay - Close modal when clicking overlay
- * @param {boolean} closeOnEscape - Close modal when pressing Escape
- * @param {boolean} showCloseButton - Show close button in header
- * @param {string} className - Additional CSS classes
- * @param {React.ReactNode} footer - Footer content
+ * Dialog on top of the page.
+ *
+ * @param {boolean} isOpen
+ * @param {function} onClose
+ * @param {string} title
+ * @param {string} label - Name for screen readers when there is no title
+ * @param {'sm'|'md'|'lg'|'xl'|'full'} size
+ * @param {React.ReactNode} footer
  */
-export default function Modal({
-    isOpen = false,
+export default function Modal({ isOpen = false, ...props }) {
+    return isOpen ? createPortal(<Dialog {...props} />, getModalContainer()) : null;
+}
+
+function Dialog({
     onClose,
     title,
+    label,
     children,
     size = 'md',
     closeOnOverlay = true,
@@ -29,131 +40,105 @@ export default function Modal({
     className = '',
     footer,
 }) {
-    const [mounted, setMounted] = useState(false);
-    const modalRef = useRef(null);
-    const previousActiveElement = useRef(null);
+    const dialogRef = useRef(null);
     const titleId = useId();
 
-    // Size variants
-    const sizes = {
-        sm: 'max-w-md',
-        md: 'max-w-lg',
-        lg: 'max-w-2xl',
-        xl: 'max-w-4xl',
-        full: 'max-w-full mx-4',
-    };
-
-    // Handle escape key
-    const handleEscape = useCallback((e) => {
-        if (e.key === 'Escape' && closeOnEscape && onClose) {
-            onClose();
+    // An effect event always sees the latest props, so the effect below only
+    // runs when the dialog opens. Otherwise every render would steal the focus.
+    const handleKeyDown = useEffectEvent((event) => {
+        if (event.key === 'Escape' && closeOnEscape) {
+            onClose?.();
         }
-    }, [closeOnEscape, onClose]);
 
-    // Handle overlay click
-    const handleOverlayClick = (e) => {
-        if (e.target === e.currentTarget && closeOnOverlay && onClose) {
-            onClose();
+        if (event.key === 'Tab') {
+            trapFocus(event, dialogRef.current);
         }
-    };
+    });
 
-    // Mount effect
     useEffect(() => {
-        setMounted(true);
-        return () => setMounted(false);
-    }, []);
+        const previouslyFocused = document.activeElement;
+        const previousOverflow = document.body.style.overflow;
+        const listener = (event) => handleKeyDown(event);
 
-    // Handle open/close
-    useEffect(() => {
-        if (isOpen) {
-            // Store current active element
-            previousActiveElement.current = document.activeElement;
-            
-            // Prevent body scroll
-            document.body.style.overflow = 'hidden';
-            
-            // Add escape listener
-            document.addEventListener('keydown', handleEscape);
-            
-            // Focus modal
-            setTimeout(() => {
-                modalRef.current?.focus();
-            }, 0);
-        } else {
-            // Restore body scroll
-            document.body.style.overflow = '';
-            
-            // Restore focus
-            if (previousActiveElement.current) {
-                previousActiveElement.current.focus();
-            }
+        if (!dialogRef.current.contains(document.activeElement)) {
+            dialogRef.current.focus();
         }
+
+        document.body.style.overflow = 'hidden';
+        document.addEventListener('keydown', listener);
 
         return () => {
-            document.body.style.overflow = '';
-            document.removeEventListener('keydown', handleEscape);
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener('keydown', listener);
+            previouslyFocused?.focus?.();
         };
-    }, [isOpen, handleEscape]);
+    }, []);
 
-    if (!mounted || !isOpen) return null;
-
-    const modalContent = (
+    return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-            onClick={handleOverlayClick}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={title ? titleId : undefined}
+            className="fixed inset-0 flex animate-fade-in items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && closeOnOverlay) {
+                    onClose?.();
+                }
+            }}
         >
             <div
-                ref={modalRef}
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={title ? titleId : undefined}
+                aria-label={title ? undefined : label}
                 tabIndex={-1}
-                className={`
-                    relative w-full ${sizes[size] || sizes.md} 
-                    bg-white rounded-xl shadow-2xl 
-                    transform transition-all duration-200 
-                    animate-scale-in
-                    ${className}
-                `}
-                onClick={(e) => e.stopPropagation()}
+                className={`relative flex max-h-full w-full animate-scale-in flex-col rounded-xl bg-surface shadow-2xl focus:outline-none ${SIZES[size] ?? SIZES.md} ${className}`}
             >
-                {/* Header */}
                 {(title || showCloseButton) && (
-                    <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-                        {title && (
-                            <h3 id={titleId} className="text-lg font-semibold text-gray-900">
-                                {title}
-                            </h3>
-                        )}
+                    <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                        <h3 id={titleId} className="text-lg font-semibold text-gray-900">
+                            {title}
+                        </h3>
                         {showCloseButton && (
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                                aria-label="Close modal"
+                                className="-mr-2 rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                                aria-label="Close"
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                                <XMarkIcon className="size-5" />
                             </button>
                         )}
                     </div>
                 )}
 
-                {/* Body */}
-                <div className="px-6 py-4 max-h-[calc(100vh-200px)] overflow-y-auto">
-                    {children}
-                </div>
+                <div className="overflow-y-auto px-6 py-4">{children}</div>
 
-                {/* Footer */}
                 {footer && (
-                    <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                    <div className="flex items-center justify-end gap-3 rounded-b-xl border-t border-gray-200 bg-gray-50 px-6 py-4">
                         {footer}
                     </div>
                 )}
             </div>
         </div>
     );
+}
 
-    return createPortal(modalContent, getModalContainer());
+function trapFocus(event, dialog) {
+    const elements = [...dialog.querySelectorAll(FOCUSABLE)];
+
+    if (elements.length === 0) {
+        event.preventDefault();
+        return;
+    }
+
+    const first = elements[0];
+    const last = elements.at(-1);
+    const active = document.activeElement;
+
+    if (event.shiftKey && (active === first || active === dialog)) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+    }
 }

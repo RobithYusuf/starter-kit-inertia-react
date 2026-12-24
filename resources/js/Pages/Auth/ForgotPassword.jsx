@@ -1,58 +1,50 @@
-import { Head, useForm, Link } from '@inertiajs/react';
-import AuthLayout from '@/Components/Layouts/AuthLayout';
-import TextInput from '@/Components/UI/Form/TextInput';
-import Button from '@/Components/UI/Button';
+import { useForm } from '@inertiajs/react';
+import AuthHeader from '@/Components/Shared/AuthHeader';
+import TextLink from '@/Components/Shared/TextLink';
+import { Button, Callout, TextInput } from '@/Components/UI';
 
 export default function ForgotPassword({ status }) {
-    const { data, setData, post, processing, errors } = useForm({
-        email: '',
-    });
+    const { data, setData, post, processing, errors } = useForm({ email: '' });
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        post('/forgot-password');
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        post(route('password.email'));
     };
 
     return (
-        <AuthLayout>
-            <Head title="Forgot Password" />
-
-            <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-gray-900">Forgot Password</h2>
-                <p className="text-gray-600 mt-2">
-                    Enter your email and we'll send you a reset link.
-                </p>
-            </div>
+        <>
+            <AuthHeader
+                title="Forgot password"
+                description="Enter your email address and we will send you a link to choose a new password."
+            />
 
             {status && (
-                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                <Callout variant="success" className="mb-5">
                     {status}
-                </div>
+                </Callout>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 <TextInput
-                    label="Email Address"
+                    label="Email address"
                     type="email"
                     value={data.email}
-                    onChange={(e) => setData('email', e.target.value)}
+                    onChange={(event) => setData('email', event.target.value)}
                     error={errors.email}
                     placeholder="you@example.com"
-                    required
+                    autoComplete="username"
                     autoFocus
+                    required
                 />
 
                 <Button type="submit" className="w-full" size="lg" loading={processing}>
-                    Send Reset Link
+                    Send reset link
                 </Button>
-
-                <p className="text-center text-sm text-gray-600">
-                    Remember your password?{' '}
-                    <Link href="/login" className="font-medium text-primary-600 hover:text-primary-500">
-                        Sign in
-                    </Link>
-                </p>
             </form>
-        </AuthLayout>
+
+            <p className="mt-6 text-center text-sm">
+                <TextLink href={route('login')}>Back to log in</TextLink>
+            </p>
+        </>
     );
 }

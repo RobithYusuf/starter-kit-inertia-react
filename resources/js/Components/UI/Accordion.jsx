@@ -1,141 +1,64 @@
-import { useState, useRef, useEffect } from 'react';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { createContext, useContext, useId, useState } from 'react';
+
+const AccordionContext = createContext(null);
 
 /**
- * Accordion Component
- * A collapsible content component
+ * Collapsible sections.
+ *
+ * @param {'single'|'multiple'} type - How many items can be open at once
+ * @param {string|string[]} defaultValue - Value of the item(s) that start open
  */
-export default function Accordion({
-    children,
-    type = 'single', // single, multiple
-    defaultValue = [],
-    className = '',
-}) {
-    const [openItems, setOpenItems] = useState(
-        Array.isArray(defaultValue) ? defaultValue : [defaultValue].filter(Boolean)
-    );
+export default function Accordion({ children, type = 'single', defaultValue = [], className = '' }) {
+    const [openItems, setOpenItems] = useState(() => [defaultValue].flat().filter(Boolean));
 
-    const toggleItem = (value) => {
-        if (type === 'single') {
-            setOpenItems(openItems.includes(value) ? [] : [value]);
-        } else {
-            setOpenItems(
-                openItems.includes(value)
-                    ? openItems.filter((item) => item !== value)
-                    : [...openItems, value]
-            );
-        }
-    };
+    const toggleItem = (value) =>
+        setOpenItems((current) => {
+            if (current.includes(value)) return current.filter((item) => item !== value);
+
+            return type === 'single' ? [value] : [...current, value];
+        });
 
     return (
-        <div className={`divide-y divide-gray-200 border border-gray-200 rounded-lg ${className}`}>
-            {Array.isArray(children)
-                ? children.map((child, index) =>
-                    child ? (
-                        <AccordionItemWrapper
-                            key={child.props?.value || index}
-                            isOpen={openItems.includes(child.props?.value)}
-                            onToggle={() => toggleItem(child.props?.value)}
-                        >
-                            {child}
-                        </AccordionItemWrapper>
-                    ) : null
-                )
-                : children && (
-                    <AccordionItemWrapper
-                        isOpen={openItems.includes(children.props?.value)}
-                        onToggle={() => toggleItem(children.props?.value)}
-                    >
-                        {children}
-                    </AccordionItemWrapper>
-                )}
-        </div>
+        <AccordionContext value={{ openItems, toggleItem }}>
+            <div className={`divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 ${className}`}>
+                {children}
+            </div>
+        </AccordionContext>
     );
 }
 
-// Wrapper to pass props to AccordionItem
-function AccordionItemWrapper({ children, isOpen, onToggle }) {
-    if (!children) return null;
-    
-    return (
-        <div>
-            {/* Clone children with isOpen and onToggle props */}
-            {children.props && (
-                <AccordionItem
-                    {...children.props}
-                    isOpen={isOpen}
-                    onToggle={onToggle}
-                />
-            )}
-        </div>
-    );
-}
-
-/**
- * AccordionItem Component
- * Individual accordion item
- */
-export function AccordionItem({
-    value,
-    title,
-    children,
-    icon,
-    disabled = false,
-    isOpen = false,
-    onToggle,
-    className = '',
-}) {
-    const contentRef = useRef(null);
-    const [height, setHeight] = useState(0);
-
-    useEffect(() => {
-        if (contentRef.current) {
-            setHeight(isOpen ? contentRef.current.scrollHeight : 0);
-        }
-    }, [isOpen, children]);
+export function AccordionItem({ value, title, children, icon, disabled = false, className = '' }) {
+    const { openItems, toggleItem } = useContext(AccordionContext);
+    const contentId = useId();
+    const isOpen = openItems.includes(value);
 
     return (
         <div className={`${disabled ? 'opacity-50' : ''} ${className}`}>
-            {/* Header */}
             <button
                 type="button"
-                onClick={() => !disabled && onToggle?.()}
+                onClick={() => toggleItem(value)}
                 disabled={disabled}
-                className={`
-                    w-full flex items-center justify-between gap-4
-                    px-4 py-4 text-left
-                    hover:bg-gray-50 transition-colors
-                    focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500
-                    ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
-                `}
                 aria-expanded={isOpen}
+                aria-controls={contentId}
+                className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors hover:bg-gray-50 focus-visible:-outline-offset-2"
             >
-                <div className="flex items-center gap-3">
-                    {icon && (
-                        <span className="text-gray-400">
-                            {icon}
-                        </span>
-                    )}
-                    <span className="font-medium text-gray-900">
-                        {title}
-                    </span>
-                </div>
-                <svg
-                    className={`w-5 h-5 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                </svg>
+                <span className="flex items-center gap-3">
+                    {icon && <span className="text-gray-400">{icon}</span>}
+                    <span className="font-medium text-gray-900">{title}</span>
+                </span>
+                <ChevronDownIcon
+                    className={`size-5 shrink-0 text-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                />
             </button>
 
-            {/* Content */}
             <div
-                className="overflow-hidden transition-all duration-300 ease-in-out"
-                style={{ height: `${height}px` }}
+                id={contentId}
+                inert={!isOpen}
+                className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
             >
-                <div ref={contentRef} className="px-4 pb-4 text-gray-600">
-                    {children}
+                <div className="overflow-hidden">
+                    <div className="px-4 pb-4 text-gray-600">{children}</div>
                 </div>
             </div>
         </div>

@@ -1,7 +1,18 @@
-/**
- * Spinner Component
- * A loading spinner with customizable size and color
- */
+const SIZES = {
+    xs: 'size-3 border',
+    sm: 'size-4 border-2',
+    md: 'size-6 border-2',
+    lg: 'size-8 border-2',
+    xl: 'size-12 border-3',
+};
+
+const COLORS = {
+    primary: 'border-primary-600',
+    white: 'border-white',
+    gray: 'border-gray-600',
+    current: 'border-current',
+};
+
 export default function Spinner({
     size = 'md',
     color = 'primary',
@@ -9,36 +20,12 @@ export default function Spinner({
     label = 'Loading...',
     showLabel = false,
 }) {
-    // Size variants
-    const sizes = {
-        xs: 'w-3 h-3 border',
-        sm: 'w-4 h-4 border-2',
-        md: 'w-6 h-6 border-2',
-        lg: 'w-8 h-8 border-2',
-        xl: 'w-12 h-12 border-3',
-    };
-
-    // Color variants
-    const colors = {
-        primary: 'border-primary-600 border-t-transparent',
-        white: 'border-white border-t-transparent',
-        gray: 'border-gray-600 border-t-transparent',
-        current: 'border-current border-t-transparent',
-    };
-
     return (
-        <div className={`inline-flex items-center gap-2 ${className}`} role="status">
-            <div
-                className={`
-                    rounded-full animate-spin
-                    ${sizes[size] || sizes.md}
-                    ${colors[color] || colors.primary}
-                `}
+        <span className={`inline-flex items-center gap-2 ${className}`} role="status">
+            <span
+                className={`animate-spin rounded-full ${SIZES[size] ?? SIZES.md} ${COLORS[color] ?? COLORS.primary} border-t-transparent`}
             />
-            {showLabel && (
-                <span className="text-sm text-gray-600">{label}</span>
-            )}
-            <span className="sr-only">{label}</span>
-        </div>
+            <span className={showLabel ? 'text-sm text-gray-600' : 'sr-only'}>{label}</span>
+        </span>
     );
 }

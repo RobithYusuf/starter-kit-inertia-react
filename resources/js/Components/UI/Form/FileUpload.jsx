@@ -1,28 +1,35 @@
-import { useState, useRef, useId } from 'react';
+import { CloudArrowUpIcon, DocumentIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatFileSize } from '@/Utils/formatters';
+import Field from './Field';
+import { fieldAria } from './fieldProps';
 
 /**
- * FileUpload Component
- * A drag and drop file upload component
- * 
- * React 19 compatible - uses useId hook
- * 
- * @param {File|File[]} value - Current file(s)
- * @param {function} onChange - Callback when files change
- * @param {string} label - Input label
- * @param {string} accept - Accepted file types
- * @param {boolean} multiple - Allow multiple files
- * @param {number} maxSize - Maximum file size in bytes
- * @param {number} maxFiles - Maximum number of files
- * @param {string} error - Error message
- * @param {string} hint - Hint text
- * @param {boolean} disabled - Disable upload
- * @param {boolean} required - Mark as required
- * @param {boolean} preview - Show file previews
- * @param {string} description - Custom description text
- * @param {string} className - Additional CSS classes
- * @param {string} id - Custom input ID
- * @param {string} name - Input name
+ * Check a file against an "accept" attribute such as "image/*,.pdf". This is
+ * only a convenience for the user, always validate uploads on the server.
+ */
+function isAccepted(file, accept) {
+    if (!accept) return true;
+
+    return accept.split(',').some((rule) => {
+        const type = rule.trim().toLowerCase();
+
+        if (type.startsWith('.')) return file.name.toLowerCase().endsWith(type);
+        if (type.endsWith('/*')) return file.type.startsWith(type.slice(0, -1));
+
+        return file.type === type;
+    });
+}
+
+/**
+ * Drag and drop upload.
+ *
+ * @param {File|File[]|null} value - One file, or an array when "multiple" is set
+ * @param {function} onChange - Called with the new value
+ * @param {string} accept - e.g. "image/*,.pdf"
+ * @param {number} maxSize - Maximum size per file in bytes
+ * @param {number} maxFiles - Maximum number of files when "multiple" is set
+ * @param {boolean} preview - List the selected files
  */
 export default function FileUpload({
     value,
@@ -30,177 +37,82 @@ export default function FileUpload({
     label,
     accept,
     multiple = false,
-    maxSize = 5 * 1024 * 1024, // 5MB default
+    maxSize = 5 * 1024 * 1024,
     maxFiles = 5,
     error,
     hint,
     disabled = false,
     required = false,
     preview = true,
-    description,
+    description = `${accept ?? 'Any file'} (max. ${formatFileSize(maxSize)})`,
     className = '',
     id,
     name,
 }) {
     const [isDragging, setIsDragging] = useState(false);
-    const [files, setFiles] = useState(value || []);
-    const [uploadError, setUploadError] = useState('');
+    const [rejection, setRejection] = useState('');
     const inputRef = useRef(null);
-
-    // Use React's useId for SSR-safe unique IDs
     const generatedId = useId();
-    const inputId = id || `fileupload${generatedId}`;
+    const inputId = id ?? generatedId;
+    const files = [value ?? []].flat();
+    const message = error || rejection;
 
-    // Handle file selection
-    const handleFiles = (selectedFiles) => {
-        setUploadError('');
-        const fileList = Array.from(selectedFiles);
-        
-        // Validate file count
-        if (!multiple && fileList.length > 1) {
-            setUploadError('Hanya boleh upload 1 file');
-            return;
-        }
+    const update = (newFiles) => onChange?.(multiple ? newFiles : (newFiles[0] ?? null));
 
-        if (multiple && files.length + fileList.length > maxFiles) {
-            setUploadError(`Maksimal ${maxFiles} file`);
-            return;
-        }
+    const addFiles = (selection) => {
+        const added = [...selection];
+        const limit = multiple ? maxFiles : 1;
+        const accepted = [];
+        let problem = '';
 
-        // Validate files
-        const validFiles = [];
-        for (const file of fileList) {
-            // Check file type
-            if (accept) {
-                const acceptedTypes = accept.split(',').map(t => t.trim());
-                const fileType = file.type;
-                const fileExt = '.' + file.name.split('.').pop().toLowerCase();
-                
-                const isValid = acceptedTypes.some(type => {
-                    if (type.startsWith('.')) {
-                        return fileExt === type.toLowerCase();
-                    }
-                    if (type.endsWith('/*')) {
-                        return fileType.startsWith(type.replace('/*', '/'));
-                    }
-                    return fileType === type;
-                });
-
-                if (!isValid) {
-                    setUploadError(`File ${file.name} tidak valid. Format yang diizinkan: ${accept}`);
-                    continue;
-                }
+        for (const file of added) {
+            if (!isAccepted(file, accept)) {
+                problem = `${file.name} is not an allowed file type.`;
+            } else if (file.size > maxSize) {
+                problem = `${file.name} is larger than ${formatFileSize(maxSize)}.`;
+            } else {
+                accepted.push(file);
             }
-
-            // Check file size
-            if (file.size > maxSize) {
-                setUploadError(`File ${file.name} terlalu besar. Maksimal ${formatFileSize(maxSize)}`);
-                continue;
-            }
-
-            validFiles.push(file);
         }
 
-        if (validFiles.length > 0) {
-            const newFiles = multiple ? [...files, ...validFiles] : validFiles;
-            setFiles(newFiles);
-            onChange?.(multiple ? newFiles : newFiles[0]);
+        // Without "multiple", a new file replaces the current one.
+        const current = multiple ? files : [];
+
+        if (current.length + accepted.length > limit) {
+            problem = limit === 1 ? 'Only one file is allowed.' : `No more than ${limit} files are allowed.`;
+        }
+
+        setRejection(problem);
+
+        if (accepted.length > 0) {
+            update([...current, ...accepted].slice(0, limit));
         }
     };
 
-    // Handle drag events
-    const handleDragEnter = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!disabled) setIsDragging(true);
-    };
-
-    const handleDragLeave = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-    };
-
-    const handleDragOver = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-    };
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-        
-        if (disabled) return;
-        
-        const droppedFiles = e.dataTransfer.files;
-        handleFiles(droppedFiles);
-    };
-
-    // Handle input change
-    const handleInputChange = (e) => {
-        handleFiles(e.target.files);
-        e.target.value = ''; // Reset input
-    };
-
-    // Remove file
     const removeFile = (index) => {
-        const newFiles = files.filter((_, i) => i !== index);
-        setFiles(newFiles);
-        onChange?.(multiple ? newFiles : null);
+        setRejection('');
+        update(files.filter((_, fileIndex) => fileIndex !== index));
     };
-
-    // Check if file is an image
-    const isImage = (file) => {
-        return file.type.startsWith('image/');
-    };
-
-    // Get file preview URL
-    const getPreviewUrl = (file) => {
-        if (typeof file === 'string') return file;
-        return URL.createObjectURL(file);
-    };
-
-    const displayError = error || uploadError;
 
     return (
-        <div className={className}>
-            {/* Label */}
-            {label && (
-                <label 
-                    htmlFor={inputId} 
-                    className="block text-sm font-medium text-gray-700 mb-1.5"
-                >
-                    {label}
-                    {required && <span className="text-red-500 ml-0.5">*</span>}
-                </label>
-            )}
-
-            {/* Drop Zone */}
+        <Field id={inputId} label={label} error={message} hint={hint} required={required} className={className}>
             <div
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-                onClick={() => !disabled && inputRef.current?.click()}
-                role="button"
-                tabIndex={disabled ? -1 : 0}
-                aria-describedby={displayError ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
-                aria-invalid={!!displayError}
-                onKeyDown={(e) => {
-                    if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
-                        e.preventDefault();
-                        inputRef.current?.click();
-                    }
+                onDragOver={(event) => {
+                    event.preventDefault();
+                    setIsDragging(!disabled);
                 }}
-                className={`
-                    relative border-2 border-dashed rounded-xl p-6 text-center transition-colors
-                    ${isDragging ? 'border-primary-500 bg-primary-50' : 'border-gray-300'}
-                    ${disabled ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer hover:border-primary-400 hover:bg-gray-50'}
-                    ${displayError ? 'border-red-500' : ''}
-                    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
-                `}
+                onDragLeave={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false);
+                }}
+                onDrop={(event) => {
+                    event.preventDefault();
+                    setIsDragging(false);
+
+                    if (!disabled) addFiles(event.dataTransfer.files);
+                }}
+                className={`relative rounded-xl border-2 border-dashed p-6 text-center transition-colors has-focus-visible:border-primary-500 ${message ? 'border-red-500' : 'border-gray-300'} ${isDragging ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10' : ''} ${disabled ? 'bg-gray-100 opacity-60' : 'hover:border-primary-400 hover:bg-gray-50'}`}
             >
+                {/* Invisible, but still usable with the keyboard and screen readers. */}
                 <input
                     ref={inputRef}
                     type="file"
@@ -209,100 +121,72 @@ export default function FileUpload({
                     accept={accept}
                     multiple={multiple}
                     disabled={disabled}
-                    onChange={handleInputChange}
-                    className="hidden"
-                    aria-required={required}
+                    onChange={(event) => {
+                        addFiles(event.target.files);
+                        event.target.value = '';
+                    }}
+                    aria-label={label ? undefined : 'Upload file'}
+                    {...fieldAria({ id: inputId, error: message, hint, required })}
+                    className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                 />
 
-                <div className="space-y-2">
-                    {/* Icon */}
-                    <div 
-                        className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center ${isDragging ? 'bg-primary-100 text-primary-600' : 'bg-gray-100 text-gray-400'}`}
-                        aria-hidden="true"
-                    >
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                    </div>
-
-                    {/* Text */}
-                    <div>
-                        <p className="text-sm text-gray-600">
-                            <span className="font-medium text-primary-600">Klik untuk upload</span> atau drag and drop
-                        </p>
-                        <p className="text-xs text-gray-500 mt-1">
-                            {description || `${accept || 'Semua file'} (Maks. ${formatFileSize(maxSize)})`}
-                        </p>
-                    </div>
-                </div>
+                <CloudArrowUpIcon className="mx-auto mb-2 size-10 text-gray-400" />
+                <p className="text-sm text-gray-600">
+                    <span className="font-medium text-primary-600 dark:text-primary-400">Click to upload</span> or drag
+                    and drop
+                </p>
+                <p className="mt-1 text-xs text-gray-500">{description}</p>
             </div>
 
-            {/* Hint & Error */}
-            {hint && !displayError && (
-                <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-gray-500">
-                    {hint}
-                </p>
-            )}
-            {displayError && (
-                <p id={`${inputId}-error`} className="mt-1.5 text-sm text-red-500" role="alert">
-                    {displayError}
-                </p>
-            )}
-
-            {/* File Previews */}
             {preview && files.length > 0 && (
-                <div className="mt-4 space-y-3" role="list" aria-label="File yang diupload">
+                <ul className="mt-4 space-y-3">
                     {files.map((file, index) => (
-                        <div
-                            key={file.name + file.size + index}
-                            className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg"
-                            role="listitem"
+                        <li
+                            key={`${file.name}-${file.lastModified}-${index}`}
+                            className="flex items-center gap-3 rounded-lg bg-gray-50 p-3"
                         >
-                            {/* Preview */}
-                            {isImage(file) ? (
-                                <img
-                                    src={getPreviewUrl(file)}
-                                    alt={file.name}
-                                    className="w-12 h-12 rounded-lg object-cover"
-                                />
-                            ) : (
-                                <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center" aria-hidden="true">
-                                    <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                </div>
-                            )}
-
-                            {/* File info */}
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-gray-900 truncate">
-                                    {file.name}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                    {formatFileSize(file.size)}
-                                </p>
+                            <FilePreview file={file} />
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-gray-900">{file.name}</p>
+                                <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
                             </div>
-
-                            {/* Remove button */}
                             {!disabled && (
                                 <button
                                     type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        removeFile(index);
-                                    }}
-                                    className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                    aria-label={`Hapus ${file.name}`}
+                                    onClick={() => removeFile(index)}
+                                    className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-red-600"
+                                    aria-label={`Remove ${file.name}`}
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                    </svg>
+                                    <XMarkIcon className="size-5" />
                                 </button>
                             )}
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
             )}
-        </div>
+        </Field>
+    );
+}
+
+function FilePreview({ file }) {
+    const imageRef = useRef(null);
+    const isImage = file.type.startsWith('image/');
+
+    // The browser keeps the file in memory until its URL is revoked.
+    useEffect(() => {
+        if (!isImage) return;
+
+        const url = URL.createObjectURL(file);
+        imageRef.current.src = url;
+
+        return () => URL.revokeObjectURL(url);
+    }, [file, isImage]);
+
+    return isImage ? (
+        <img ref={imageRef} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+    ) : (
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-gray-500">
+            <DocumentIcon className="size-6" />
+        </span>
     );
 }

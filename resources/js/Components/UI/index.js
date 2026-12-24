@@ -1,45 +1,40 @@
-/**
- * Index file for exporting all UI components
- * This makes importing multiple components easier
- */
-
-// Core UI Components
+// Core
 export { default as Button } from './Button';
-export { default as Card } from './Card';
-export { default as Modal } from './Modal';
+export { default as Callout } from './Callout';
+export { default as Card, CardHeader } from './Card';
 export { default as ConfirmModal } from './ConfirmModal';
+export { default as Modal } from './Modal';
 
-// Feedback Components
+// Feedback
 export { default as AlertContainer } from './AlertContainer';
+export { CircularProgress, default as Progress } from './Progress';
+export { default as Skeleton, SkeletonCard, SkeletonList, SkeletonTable } from './Skeleton';
 export { default as Spinner } from './Spinner';
-export { default as Skeleton, SkeletonCard, SkeletonTable, SkeletonList } from './Skeleton';
-export { default as Progress, CircularProgress } from './Progress';
 
-// Data Display Components
-export { default as Badge, BadgeGroup } from './Badge';
+// Data display
 export { default as Avatar, AvatarGroup } from './Avatar';
-export { default as Pagination } from './Pagination';
+export { default as Badge, BadgeGroup } from './Badge';
 export { default as Breadcrumb } from './Breadcrumb';
+export { default as EmptyState, EmptyError, EmptySearch } from './EmptyState';
+export { default as Pagination } from './Pagination';
 export { default as StatCard, StatCardGroup } from './StatCard';
-export { default as EmptyState, EmptySearch, EmptyError } from './EmptyState';
+export { default as Table, Td, Th } from './Table';
 
-// Navigation Components
-export { default as Tabs, TabList, TabTrigger, TabContent, TabPanel } from './Tabs';
+// Navigation
 export { default as Accordion, AccordionItem } from './Accordion';
-export { default as Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, DropdownDivider, DropdownLabel } from './Dropdown';
+export {
+    default as Dropdown,
+    DropdownDivider,
+    DropdownItem,
+    DropdownLabel,
+    DropdownMenu,
+    DropdownTrigger,
+} from './Dropdown';
+export { TabContent, TabList, TabPanel, default as Tabs, TabTrigger } from './Tabs';
 
-// Interactive Components
+// Interactive
 export { default as Toggle } from './Toggle';
 export { default as Tooltip } from './Tooltip';
 
-// Form Components
-export { default as TextInput } from './Form/TextInput';
-export { default as PasswordInput } from './Form/PasswordInput';
-export { default as Textarea } from './Form/Textarea';
-export { default as Select } from './Form/Select';
-export { default as Checkbox } from './Form/Checkbox';
-export { default as RadioOption } from './Form/RadioOption';
-export { default as DatePicker } from './Form/DatePicker';
-export { default as FileUpload } from './Form/FileUpload';
-export { default as MultiSelect } from './Form/MultiSelect';
-export { default as TagInput } from './Form/TagInput';
+// Forms
+export * from './Form';

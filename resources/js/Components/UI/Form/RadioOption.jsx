@@ -1,21 +1,23 @@
 import { useId } from 'react';
 
+const VARIANTS = {
+    default: 'has-checked:border-primary-600 has-checked:bg-primary-50 dark:has-checked:bg-primary-500/10',
+    success: 'has-checked:border-green-600 has-checked:bg-green-50 dark:has-checked:bg-green-500/10',
+    danger: 'has-checked:border-red-600 has-checked:bg-red-50 dark:has-checked:bg-red-500/10',
+};
+
+const ACCENTS = {
+    default: '',
+    success: 'accent-green-600',
+    danger: 'accent-red-600',
+};
+
 /**
- * RadioOption Component
- * A visual radio button with title and description
- * 
- * React 19 compatible - uses useId hook
- * 
- * @param {string} id - Custom input ID
- * @param {string} name - Radio group name
- * @param {*} value - Radio value
- * @param {boolean} checked - Checked state
- * @param {function} onChange - Callback when value changes
- * @param {string} title - Title text
- * @param {string} description - Description text
- * @param {React.ReactNode} icon - Optional icon
- * @param {string} variant - Variant: 'default' | 'success' | 'danger'
- * @param {boolean} disabled - Disable radio
+ * Radio button with a title and description. Give all options of a group the
+ * same "name".
+ *
+ * @param {function} onChange - Called with the value of this option
+ * @param {'default'|'success'|'danger'} variant
  */
 export default function RadioOption({
     id,
@@ -23,115 +25,41 @@ export default function RadioOption({
     value,
     checked = false,
     onChange,
-    title = '',
-    description = '',
-    icon = null,
+    title,
+    description,
+    icon,
     variant = 'default',
     disabled = false,
+    className = '',
 }) {
-    // Use React's useId for SSR-safe unique IDs
     const generatedId = useId();
-    const inputId = id || `radio${generatedId}`;
-
-    const getColors = () => {
-        const colorMap = {
-            default: {
-                border: checked ? 'var(--color-primary-600)' : '#e5e7eb',
-                bg: checked ? 'var(--color-primary-50)' : 'white',
-                icon: checked ? 'var(--color-primary-600)' : '#9ca3af',
-                check: 'var(--color-primary-600)'
-            },
-            success: {
-                border: checked ? '#10b981' : '#e5e7eb',
-                bg: checked ? '#d1fae5' : 'white',
-                icon: checked ? '#10b981' : '#9ca3af',
-                check: '#10b981'
-            },
-            danger: {
-                border: checked ? '#ef4444' : '#e5e7eb',
-                bg: checked ? '#fee2e2' : 'white',
-                icon: checked ? '#ef4444' : '#9ca3af',
-                check: '#ef4444'
-            }
-        };
-        return colorMap[variant] || colorMap.default;
-    };
-
-    const colors = getColors();
-
-    const handleClick = () => {
-        if (!disabled && onChange) {
-            onChange(value);
-        }
-    };
+    const inputId = id ?? generatedId;
 
     return (
         <label
             htmlFor={inputId}
-            className={`relative block p-3 rounded-lg border transition-all duration-200 cursor-pointer
-                ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-sm'}`}
-            style={{
-                borderColor: colors.border,
-                backgroundColor: colors.bg,
-            }}
-            onClick={handleClick}
+            className={`flex items-start gap-3 rounded-lg border border-gray-200 p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-primary-500 ${VARIANTS[variant] ?? VARIANTS.default} ${disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-gray-300'} ${className}`}
         >
             <input
-                id={inputId}
                 type="radio"
+                id={inputId}
                 name={name}
-                value={typeof value === 'boolean' ? String(value) : value}
+                value={String(value)}
                 checked={checked}
-                onChange={() => {}}
                 disabled={disabled}
-                className="sr-only"
+                onChange={() => onChange?.(value)}
                 aria-describedby={description ? `${inputId}-description` : undefined}
+                className={`mt-0.5 size-4 shrink-0 focus-visible:outline-none ${ACCENTS[variant] ?? ''}`}
             />
-
-            <div className="flex items-start">
-                {/* Custom Radio Circle */}
-                <div 
-                    className="flex items-center justify-center w-5 h-5 rounded-full border-2 transition-all duration-200 flex-shrink-0 mt-0.5"
-                    style={{ borderColor: checked ? colors.check : '#d1d5db' }}
-                    aria-hidden="true"
-                >
-                    {checked && (
-                        <div 
-                            className="w-2 h-2 rounded-full transition-all duration-200"
-                            style={{ backgroundColor: colors.check }}
-                        />
-                    )}
-                </div>
-
-                {/* Content */}
-                <div className="ml-3 flex-1">
-                    <div className="flex items-start">
-                        {icon && (
-                            <span 
-                                className="text-base mr-2.5 flex-shrink-0 mt-0.5"
-                                style={{ color: colors.icon }}
-                                aria-hidden="true"
-                            >
-                                {icon}
-                            </span>
-                        )}
-
-                        <div className="flex-1">
-                            <div className="text-sm font-medium text-gray-900">
-                                {title}
-                            </div>
-                            {description && (
-                                <div 
-                                    id={`${inputId}-description`}
-                                    className="mt-0.5 text-xs text-gray-500"
-                                >
-                                    {description}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {icon && <span className="shrink-0 text-gray-400 *:size-5">{icon}</span>}
+            <span className="min-w-0">
+                <span className="block text-sm font-medium text-gray-900">{title}</span>
+                {description && (
+                    <span id={`${inputId}-description`} className="mt-0.5 block text-xs text-gray-500">
+                        {description}
+                    </span>
+                )}
+            </span>
         </label>
     );
 }

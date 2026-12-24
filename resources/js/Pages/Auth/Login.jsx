@@ -1,90 +1,70 @@
-import { Head, useForm, Link } from '@inertiajs/react';
-import AuthLayout from '@/Components/Layouts/AuthLayout';
-import TextInput from '@/Components/UI/Form/TextInput';
-import PasswordInput from '@/Components/UI/Form/PasswordInput';
-import Checkbox from '@/Components/UI/Form/Checkbox';
-import Button from '@/Components/UI/Button';
+import { useForm } from '@inertiajs/react';
+import AuthHeader from '@/Components/Shared/AuthHeader';
+import TextLink from '@/Components/Shared/TextLink';
+import { Button, Callout, Checkbox, PasswordInput, TextInput } from '@/Components/UI';
 
-export default function Login({ status, canResetPassword = true }) {
+export default function Login({ status, canRegister, canResetPassword }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
         remember: false,
     });
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        post('/login', {
-            onFinish: () => reset('password'),
-        });
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        post(route('login.store'), { onFinish: () => reset('password') });
     };
 
     return (
-        <AuthLayout>
-            <Head title="Login" />
-
-            <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
-                <p className="text-gray-600 mt-2">Sign in to your account</p>
-            </div>
+        <>
+            <AuthHeader title="Log in" description="Welcome back! Sign in to your account." />
 
             {status && (
-                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                <Callout variant="success" className="mb-5">
                     {status}
-                </div>
+                </Callout>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 <TextInput
-                    label="Email Address"
+                    label="Email address"
                     type="email"
                     value={data.email}
-                    onChange={(e) => setData('email', e.target.value)}
+                    onChange={(event) => setData('email', event.target.value)}
                     error={errors.email}
                     placeholder="you@example.com"
-                    required
-                    autoComplete="email"
+                    autoComplete="username"
                     autoFocus
+                    required
                 />
-
                 <PasswordInput
                     label="Password"
                     value={data.password}
-                    onChange={(e) => setData('password', e.target.value)}
+                    onChange={(event) => setData('password', event.target.value)}
                     error={errors.password}
-                    placeholder="Enter your password"
-                    required
                     autoComplete="current-password"
+                    required
                 />
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-4 text-sm">
                     <Checkbox
                         label="Remember me"
                         checked={data.remember}
                         onChange={(checked) => setData('remember', checked)}
                     />
-
-                    {canResetPassword && (
-                        <Link
-                            href="/forgot-password"
-                            className="text-sm font-medium text-primary-600 hover:text-primary-500"
-                        >
-                            Forgot password?
-                        </Link>
-                    )}
+                    {canResetPassword && <TextLink href={route('password.request')}>Forgot password?</TextLink>}
                 </div>
 
                 <Button type="submit" className="w-full" size="lg" loading={processing}>
-                    Sign in
+                    Log in
                 </Button>
-
-                <p className="text-center text-sm text-gray-600">
-                    Don't have an account?{' '}
-                    <Link href="/register" className="font-medium text-primary-600 hover:text-primary-500">
-                        Sign up
-                    </Link>
-                </p>
             </form>
-        </AuthLayout>
+
+            {canRegister && (
+                <p className="mt-6 text-center text-sm text-gray-600">
+                    Don&apos;t have an account? <TextLink href={route('register')}>Sign up</TextLink>
+                </p>
+            )}
+        </>
     );
 }
