@@ -31,7 +31,9 @@ class UserController extends Controller
 
         $users = User::query()
             ->with(['roles.permissions', 'permissions'])
-            ->when($search !== '', fn (Builder $query) => $query->whereAny(['name', 'email'], 'like', "%{$search}%"))
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereLike('name', "%{$search}%")
+                ->orWhereLike('email', "%{$search}%")))
             ->when($role !== '', fn (Builder $query) => $query->whereRelation('roles', 'name', '=', $role))
             ->when(in_array($status, ['active', 'inactive'], true), fn (Builder $query) => $query->where('is_active', $status === 'active'))
             ->orderBy($sortField, $sortOrder)

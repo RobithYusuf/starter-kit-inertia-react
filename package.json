@@ -10,8 +10,8 @@
         "build": "vite build",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "format": "prettier --write resources/",
-        "format:check": "prettier --check resources/",
+        "format": "prettier --write resources/ tests/js/ \"*.js\"",
+        "format:check": "prettier --check resources/ tests/js/ \"*.js\"",
         "test": "vitest run"
     },
     "dependencies": {

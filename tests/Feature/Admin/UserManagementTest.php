@@ -22,6 +22,8 @@ class UserManagementTest extends TestCase
 
         $this->assertSame(['Zoe', 'Bob', 'Alice'], $this->listedNames(['sort_field' => 'name', 'sort_order' => 'desc']));
         $this->assertSame(['Alice', 'Bob'], $this->listedNames(['search' => 'example.com', 'sort_field' => 'name', 'sort_order' => 'asc']));
+        $this->assertSame(['Bob'], $this->listedNames(['search' => 'bOB', 'role' => 'member']));
+        $this->assertSame([], $this->listedNames(['search' => 'example.com', 'role' => 'admin']));
         $this->assertSame(['Zoe'], $this->listedNames(['role' => 'admin']));
         $this->assertSame(['Bob'], $this->listedNames(['status' => 'inactive']));
     }
