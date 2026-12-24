@@ -3,89 +3,39 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * Creates the roles and permissions from config/access.php. It can be run as
+ * often as needed: existing roles only receive permissions that are new, so
+ * changes made in the admin panel are never overwritten.
+ */
 class RolePermissionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
-    public function run(): void
+    public function run(PermissionRegistrar $registrar): void
     {
-        // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $registrar->forgetCachedPermissions();
 
-        // Define permissions by module
-        $permissions = [
-            // User Management
-            'user.view',
-            'user.create',
-            'user.edit',
-            'user.delete',
-            
-            // Role & Permission Management
-            'role.view',
-            'role.create',
-            'role.edit',
-            'role.delete',
-            
-            // Settings
-            'settings.view',
-            'settings.edit',
-            
-            // Dashboard
-            'dashboard.admin',
-            'dashboard.member',
-            
-            // Components (Developer)
-            'components.view',
-            
-            // Profile
-            'profile.view',
-            'profile.edit',
-            
-            // Sessions
-            'sessions.view',
-            'sessions.revoke',
-        ];
+        DB::transaction(function (): void {
+            $newPermissions = array_filter(
+                config('access.permissions'),
+                fn (string $name): bool => Permission::findOrCreate($name)->wasRecentlyCreated,
+            );
 
-        // Create permissions
-        foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
-        }
+            Role::findOrCreate(config('access.super_admin_role'));
 
-        // Create roles and assign permissions
-        
-        // Super Admin - has all permissions
-        $superAdmin = Role::create(['name' => 'super-admin']);
-        $superAdmin->givePermissionTo(Permission::all());
-        
-        // Admin - has most permissions except role management
-        $admin = Role::create(['name' => 'admin']);
-        $admin->givePermissionTo([
-            'user.view',
-            'user.create',
-            'user.edit',
-            'user.delete',
-            'settings.view',
-            'settings.edit',
-            'dashboard.admin',
-            'components.view',
-            'profile.view',
-            'profile.edit',
-            'sessions.view',
-            'sessions.revoke',
-        ]);
-        
-        // Member - basic permissions
-        $member = Role::create(['name' => 'member']);
-        $member->givePermissionTo([
-            'dashboard.member',
-            'profile.view',
-            'profile.edit',
-            'sessions.view',
-            'sessions.revoke',
-        ]);
+            foreach (config('access.roles') as $name => $permissions) {
+                $role = Role::findOrCreate($name);
+
+                $role->givePermissionTo($role->wasRecentlyCreated
+                    ? $permissions
+                    : array_intersect($permissions, $newPermissions));
+            }
+        });
+
+        $registrar->forgetCachedPermissions();
     }
 }

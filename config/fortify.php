@@ -101,7 +101,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:auth-forms'],
 
     /*
     |--------------------------------------------------------------------------
@@ -143,12 +143,19 @@ return [
     |
     */
 
-    'features' => [
-        Features::registration(),
+    'features' => array_values(array_filter([
+        env('AUTH_REGISTRATION_ENABLED', true) ? Features::registration() : null,
         Features::resetPasswords(),
         Features::emailVerification(),
-        Features::updateProfileInformation(),
-        Features::updatePasswords(),
-    ],
+        Features::twoFactorAuthentication([
+            'confirm' => true,
+            'confirmPassword' => true,
+        ]),
+
+        // Profile and password updates are handled by the ProfileController,
+        // which also enforces the "profile.edit" permission.
+        // Features::updateProfileInformation(),
+        // Features::updatePasswords(),
+    ])),
 
 ];

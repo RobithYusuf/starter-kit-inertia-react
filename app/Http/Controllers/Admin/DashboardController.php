@@ -5,37 +5,31 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Inertia\Inertia;
-use Spatie\Permission\Models\Role;
+use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function __invoke(): Response
     {
-        $stats = [
-            'total_users' => User::count(),
-            'total_admins' => User::role(['super-admin', 'admin'])->count(),
-            'total_members' => User::role('member')->count(),
-            'active_users' => User::where('is_active', true)->count(),
-        ];
-        
-        $recent_users = User::with('roles')
-            ->latest()
-            ->take(5)
-            ->get()
-            ->map(function ($user) {
-                return [
+        return Inertia::render('Dashboard/Admin/Index', [
+            'stats' => [
+                'total_users' => User::count(),
+                'active_users' => User::where('is_active', true)->count(),
+                'verified_users' => User::whereNotNull('email_verified_at')->count(),
+                'new_users' => User::where('created_at', '>=', now()->subDays(30))->count(),
+            ],
+            'recentUsers' => User::with('roles')
+                ->latest()
+                ->latest('id')
+                ->take(5)
+                ->get()
+                ->map(fn (User $user): array => [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->roles->first()?->name ?? 'member',
-                    'is_active' => $user->is_active,
-                    'created_at' => $user->created_at->format('M d, Y'),
-                ];
-            });
-        
-        return Inertia::render('Dashboard/Admin/Index', [
-            'stats' => $stats,
-            'recentUsers' => $recent_users,
+                    'role' => $user->roles->first()?->name,
+                    'created_at' => $user->created_at?->toIso8601String(),
+                ]),
         ]);
     }
 }

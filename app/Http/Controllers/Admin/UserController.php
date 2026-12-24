@@ -3,162 +3,162 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveUserRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    private const SORTABLE_FIELDS = ['name', 'email', 'is_active', 'created_at'];
+
+    public function index(Request $request): Response
     {
-        $query = User::with('roles');
-        
-        // Search
-        if ($search = $request->get('search')) {
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-        
-        // Filter by role
-        if ($role = $request->get('role')) {
-            $query->whereHas('roles', function($q) use ($role) {
-                $q->where('name', $role);
-            });
-        }
-        
-        // Filter by status (active/inactive)
-        if ($status = $request->get('status')) {
-            if ($status === 'active') {
-                $query->where('is_active', true);
-            } elseif ($status === 'inactive') {
-                $query->where('is_active', false);
-            }
-        }
-        
-        // Sorting
-        $sortField = $request->get('sort_field', 'created_at');
-        $sortOrder = $request->get('sort_order', 'desc');
-        
-        // Validate sort field to prevent SQL injection
-        $allowedSortFields = ['name', 'email', 'is_active', 'created_at'];
-        if (!in_array($sortField, $allowedSortFields)) {
-            $sortField = 'created_at';
-        }
-        
-        $perPage = $request->get('per_page', 10);
-        
-        $users = $query->orderBy($sortField, $sortOrder)
+        $search = $this->queryValue($request, 'search');
+        $role = $this->queryValue($request, 'role');
+        $status = $this->queryValue($request, 'status');
+        $sortField = $this->queryValue($request, 'sort_field');
+        $sortField = in_array($sortField, self::SORTABLE_FIELDS, true) ? $sortField : 'created_at';
+        $sortOrder = $this->queryValue($request, 'sort_order') === 'asc' ? 'asc' : 'desc';
+        $perPage = $this->perPage($request);
+
+        $actor = $request->user();
+
+        $users = User::query()
+            ->with(['roles.permissions', 'permissions'])
+            ->when($search !== '', fn (Builder $query) => $query->whereAny(['name', 'email'], 'like', "%{$search}%"))
+            ->when($role !== '', fn (Builder $query) => $query->whereRelation('roles', 'name', '=', $role))
+            ->when(in_array($status, ['active', 'inactive'], true), fn (Builder $query) => $query->where('is_active', $status === 'active'))
+            ->orderBy($sortField, $sortOrder)
+            ->orderBy('id', $sortOrder)
             ->paginate($perPage)
-            ->withQueryString();
-        
-        // Format data for display
-        $users->through(function ($user) {
-            $user->created_at_formatted = $user->created_at ? $user->created_at->format('d M Y') : '-';
-            $user->role = $user->roles->first()?->name ?? 'member';
-            $user->roles_list = $user->getRoleNames()->toArray();
-            return $user;
-        });
-        
+            ->withQueryString()
+            ->through(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->roles->first()?->name,
+                'is_active' => $user->is_active,
+                'created_at' => $user->created_at?->toIso8601String(),
+                'can' => [
+                    'update' => $actor->can('update', $user),
+                    'delete' => $actor->can('delete', $user) && $this->deletionError($actor, $user) === null,
+                ],
+            ]);
+
         return Inertia::render('Dashboard/Admin/Users/Index', [
             'users' => $users,
-            'filters' => $request->only(['search', 'role', 'status', 'per_page', 'sort_field', 'sort_order']),
-            'availableRoles' => Role::select('name')->get(),
+            'filters' => [
+                'search' => $search,
+                'role' => $role,
+                'status' => $status,
+                'sort_field' => $sortField,
+                'sort_order' => $sortOrder,
+                'per_page' => $perPage,
+            ],
+            'availableRoles' => Role::orderBy('name')->pluck('name'),
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
         ]);
     }
-    
-    public function create()
+
+    public function create(Request $request): Response
     {
-        $roles = Role::pluck('name')->toArray();
-        
         return Inertia::render('Dashboard/Admin/Users/Create', [
-            'availableRoles' => $roles,
+            'availableRoles' => $this->assignableRoles($request->user()),
+            'defaultRole' => config('access.default_role'),
         ]);
     }
-    
-    public function store(Request $request)
+
+    public function store(SaveUserRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|string|exists:roles,name',
-            'is_active' => 'boolean',
-        ]);
-        
-        $role = $validated['role'];
-        unset($validated['role']);
-        
-        $validated['password'] = Hash::make($validated['password']);
-        $validated['is_active'] = $validated['is_active'] ?? true;
-        
-        $user = User::create($validated);
-        $user->assignRole($role);
-        
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User created successfully.');
+        $validated = $request->safe();
+
+        DB::transaction(function () use ($validated): void {
+            $user = User::create($validated->only(['name', 'email', 'password', 'is_active']));
+            $user->assignRole($validated['role']);
+        });
+
+        return redirect()->route('admin.users.index')->with('success', __('User created successfully.'));
     }
-    
-    public function edit(User $user)
+
+    public function edit(Request $request, User $user): Response
     {
-        $roles = Role::pluck('name')->toArray();
-        
+        $isSelf = $user->is($request->user());
+
         return Inertia::render('Dashboard/Admin/Users/Edit', [
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->roles->first()?->name ?? 'member',
+                'role' => $user->getRoleNames()->first(),
                 'is_active' => $user->is_active,
+                'is_self' => $isSelf,
             ],
-            'availableRoles' => $roles,
+            'availableRoles' => $isSelf ? $user->getRoleNames() : $this->assignableRoles($request->user()),
         ]);
     }
-    
-    public function update(Request $request, User $user)
+
+    public function update(SaveUserRequest $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:8|confirmed',
-            'role' => 'required|string|exists:roles,name',
-            'is_active' => 'boolean',
-        ]);
-        
-        $role = $validated['role'];
-        unset($validated['role']);
-        
-        if (empty($validated['password'])) {
-            unset($validated['password']);
-        } else {
-            $validated['password'] = Hash::make($validated['password']);
-        }
-        
-        $user->update($validated);
-        $user->syncRoles([$role]);
-        
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User updated successfully.');
+        $validated = $request->safe();
+
+        DB::transaction(function () use ($validated, $user): void {
+            $user->fill($validated->only(['name', 'email', 'is_active']));
+
+            if (filled($validated['password'] ?? null)) {
+                $user->password = $validated['password'];
+            }
+
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+
+            $user->save();
+            $user->syncRoles($validated['role']);
+        });
+
+        return redirect()->route('admin.users.index')->with('success', __('User updated successfully.'));
     }
-    
-    public function destroy(User $user)
+
+    public function destroy(Request $request, User $user): RedirectResponse
     {
-        // Prevent deleting yourself
-        if ($user->id === auth()->id()) {
-            return back()->with('error', 'You cannot delete your own account.');
+        if ($error = $this->deletionError($request->user(), $user)) {
+            return back()->with('error', $error);
         }
-        
-        // Prevent deleting super-admin
-        if ($user->hasRole('super-admin')) {
-            return back()->with('error', 'Cannot delete super-admin user.');
-        }
-        
+
         $user->delete();
-        
-        return redirect()->route('admin.users.index')
-            ->with('success', 'User deleted successfully.');
+
+        return redirect()->route('admin.users.index')->with('success', __('User deleted successfully.'));
+    }
+
+    /**
+     * Rules that apply to everyone, including super admins (who bypass the policy).
+     */
+    private function deletionError(User $actor, User $user): ?string
+    {
+        return match (true) {
+            $user->is($actor) => __('You cannot delete your own account.'),
+            $user->isSuperAdmin() => __('Super admin accounts cannot be deleted.'),
+            default => null,
+        };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function assignableRoles(User $actor): array
+    {
+        return Role::with('permissions')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Role $role): bool => $actor->outranksRole($role))
+            ->pluck('name')
+            ->values()
+            ->all();
     }
 }
