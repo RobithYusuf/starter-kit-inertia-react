@@ -1,5 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "starterkit-inertia-react",
     "private": true,
     "type": "module",
     "engines": {
