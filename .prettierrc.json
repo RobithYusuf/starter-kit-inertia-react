@@ -1,0 +1,13 @@
+{
+    "printWidth": 120,
+    "tabWidth": 4,
+    "singleQuote": true,
+    "plugins": ["prettier-plugin-tailwindcss"],
+    "tailwindStylesheet": "./resources/css/app.css",
+    "overrides": [
+        {
+            "files": "*.{yml,yaml}",
+            "options": { "tabWidth": 2 }
+        }
+    ]
+}

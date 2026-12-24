@@ -1,7 +1,8 @@
-import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import laravel from 'laravel-vite-plugin';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
     plugins: [
@@ -14,7 +15,17 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            '@': '/resources/js',
+            '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
         },
+    },
+    server: {
+        watch: {
+            ignored: ['**/storage/framework/views/**'],
+        },
+    },
+    test: {
+        environment: 'jsdom',
+        include: ['tests/js/**/*.test.{js,jsx}'],
+        setupFiles: ['tests/js/setup.js'],
     },
 });
