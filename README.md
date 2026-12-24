@@ -1,13 +1,13 @@
 # 🚀 Laravel Inertia React Starter Kit
 
-Modern starter kit for building web applications with **Laravel 12**, **Inertia.js v2**, and **React 19**. Includes authentication, Spatie Permission, user management, and comprehensive component library.
+Starter kit for building web applications with **Laravel 13**, **Inertia.js 3**, and **React 19**. It includes authentication with two-factor support, roles and permissions, user management, and a library of 40+ accessible components.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
-  <img src="https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
-  <img src="https://img.shields.io/badge/Inertia.js-2.x-6B46C1?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind">
-  <img src="https://img.shields.io/badge/Spatie_Permission-6.x-2196F3?style=for-the-badge" alt="Spatie Permission">
+  <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19">
+  <img src="https://img.shields.io/badge/Inertia.js-3.x-6B46C1?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia 3">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/Spatie_Permission-8.x-2196F3?style=for-the-badge" alt="Spatie Permission 8">
 </p>
 
 ## 📋 Table of Contents
@@ -16,97 +16,80 @@ Modern starter kit for building web applications with **Laravel 12**, **Inertia.
 - [Requirements](#-requirements)
 - [Installation](#-installation)
 - [Configuration](#%EF%B8%8F-configuration)
-- [Usage](#-usage)
+- [Roles & Permissions](#-roles--permissions)
 - [Project Structure](#-project-structure)
 - [Components](#-components)
 - [Customization](#-customization)
+- [Quality Checks](#-quality-checks)
+- [Deployment](#-deployment)
 
 ## ✨ Features
 
 ### 🔐 Authentication & Authorization
-- Login, Register, Forgot Password, Reset Password
-- Email verification (optional)
-- **Spatie Laravel Permission** for roles & permissions
-- 3 default roles: Super Admin, Admin, Member
-- 17 granular permissions
-- Permission Matrix UI for managing permissions
-- Protected routes with middleware
+- Login, registration, password reset, and email verification ([Laravel Fortify](https://laravel.com/docs/fortify))
+- Two-factor authentication with an authenticator app and recovery codes
+- Roles and permissions ([Spatie Permission](https://spatie.be/docs/laravel-permission)), enforced on the server and defined in one file
+- Permission matrix to manage the permissions of every role
+- Registration and mandatory email verification can be switched in `.env`
 
-### 👥 User Management
-- CRUD users with DataTable
-- Assign roles to users
-- Search, sort, and pagination
-- User avatar with initial generator
+### 👥 User & Session Management
+- Create, edit, deactivate, and delete users
+- Search, filters, sorting, and pagination that are kept in the URL
+- Profile page to change the name, email address, and password
+- Overview of active sessions, with the option to log out other devices
 
-### 🔒 Session Management
-- View all active sessions
-- Revoke sessions from other devices
-- Device, IP, and last activity information
-
-### 🎨 UI/UX Features
-- **5 Theme Colors**: Orange (default), Blue, Emerald, Purple, Slate
-- **Customizable Alert Position**: 6 positions (top/bottom, left/center/right)
-- **Responsive Design**: Mobile-first approach
-- **Toast Notifications**: Success, error, info, warning alerts
-- **Loading States**: Skeleton loader & spinner
-- **Empty States**: Informative placeholder
-- **Dark Mode Support**: Toggle between light and dark themes
+### 🎨 Interface
+- 5 color themes: Orange (default), Blue, Emerald, Purple, and Slate
+- Light, dark, and system appearance
+- Toast notifications in 6 positions
+- Responsive, and usable with a keyboard and screen reader
 
 ### 🛠️ Developer Experience
-- **React 19**: Latest React with concurrent features
-- **Hot Module Replacement**: Instant preview
-- **Component Library**: 40+ reusable components
-- **React Context**: Global state management with contexts
-- **Form Handling**: Integrated with Inertia
-- **Validation**: Client & server-side
+- Pages are split into chunks and layouts persist between visits
+- ESLint, Prettier, Pint, and Larastan
+- PHPUnit and Vitest tests
 
 ## 📦 Requirements
 
-Make sure your system meets the following requirements:
-
-- **PHP** >= 8.2
+- **PHP** >= 8.4
 - **Composer** >= 2.7
-- **Node.js** >= 20.0
-- **NPM** >= 10.0 or Yarn
-- **MySQL** >= 8.0 or PostgreSQL >= 15
+- **Node.js** 20.19+, 22.13+, or 24+
+- **SQLite** (default), MySQL >= 8.0, or PostgreSQL >= 15
 
 ## 🔧 Installation
 
-### 1. Clone Repository
+### Quick start
 
 ```bash
-# Clone repository
 git clone https://github.com/your-username/starter-kit-inertia-react.git my-app
-
-# Enter directory
 cd my-app
+
+composer setup
+composer dev
 ```
 
-### 2. Install Dependencies
+`composer setup` installs the dependencies, creates the `.env` file and an SQLite database, and runs the migrations and seeders. `composer dev` starts the web server, queue worker, log viewer, and Vite. The application is available at `http://localhost:8000`.
+
+### Step by step
+
+Use these steps to choose another database before the tables are created.
 
 ```bash
-# Install PHP dependencies
+# 1. Install the dependencies
 composer install
-
-# Install Node dependencies
 npm install
-# or using yarn
-yarn install
-```
 
-### 3. Environment Setup
-
-```bash
-# Copy environment file
+# 2. Create the environment file
 cp .env.example .env
-
-# Generate application key
 php artisan key:generate
+
+# 3. Configure the database in .env (see below), then create the tables
+php artisan migrate --seed
+
+# 4. Start the web server and Vite in two terminals
+php artisan serve
+npm run dev
 ```
-
-### 4. Configure Database
-
-Edit `.env` file and configure your database:
 
 ```env
 DB_CONNECTION=mysql
@@ -117,88 +100,9 @@ DB_USERNAME=your_username
 DB_PASSWORD=your_password
 ```
 
-### 5. Run Migrations & Seeders
+### Demo accounts
 
-```bash
-# Create database tables
-php artisan migrate
-
-# Seed dummy data (optional)
-php artisan db:seed
-```
-
-Seeder will create:
-- Super Admin: `superadmin@example.com` / `password`
-- Admin: `admin@example.com` / `password`
-- Member: `member@example.com` / `password`
-- 50 dummy users with member role
-
-### 6. Build Assets
-
-```bash
-# Development mode with HMR
-npm run dev
-
-# Production build
-npm run build
-```
-
-### 7. Start Development Server
-
-```bash
-# Terminal 1: Laravel server
-php artisan serve
-
-# Terminal 2: Vite dev server (if not already running)
-npm run dev
-```
-
-Application accessible at: `http://localhost:8000`
-
-## ⚙️ Configuration
-
-### Email Configuration
-
-For email features (reset password, verification), configure in `.env`:
-
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=noreply@yourapp.com
-MAIL_FROM_NAME="${APP_NAME}"
-```
-
-### Storage Link
-
-For file/image uploads:
-
-```bash
-php artisan storage:link
-```
-
-### Queue Configuration (Optional)
-
-For background jobs:
-
-```env
-QUEUE_CONNECTION=database
-```
-
-```bash
-php artisan queue:table
-php artisan migrate
-php artisan queue:work
-```
-
-## 💻 Usage
-
-### Default Users
-
-After running seeder, use the following accounts:
+The seeder creates these accounts and 50 random members. It skips them on production, and when the database already has users.
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -206,238 +110,242 @@ After running seeder, use the following accounts:
 | Admin | admin@example.com | password |
 | Member | member@example.com | password |
 
-### Roles & Permissions
+## ⚙️ Configuration
 
-This project uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission):
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `APP_LOCALE` | `en` | Language of the page, also used to format dates and numbers |
+| `AUTH_REGISTRATION_ENABLED` | `true` | Allow visitors to create an account |
+| `AUTH_REQUIRE_VERIFIED_EMAIL` | `false` | Block users until they verify their email address |
+| `TRUSTED_PROXIES` | | IP addresses of your load balancer or reverse proxy, comma separated |
+| `SESSION_SECURE_COOKIE` | | Set to `true` on production to send cookies over HTTPS only |
 
-| Role | Permissions | Dashboard |
-|------|-------------|-----------|
-| `super-admin` | All permissions | `/admin/dashboard` |
-| `admin` | User CRUD, Settings, Components | `/admin/dashboard` |
-| `member` | Profile, Sessions | `/dashboard` |
+Two-factor authentication can be disabled in the `features` list of `config/fortify.php`.
 
-**Available Permissions:**
-- `user.view`, `user.create`, `user.edit`, `user.delete`
-- `role.view`, `role.create`, `role.edit`, `role.delete`
-- `settings.view`, `settings.edit`
-- `dashboard.admin`, `dashboard.member`
-- `profile.view`, `profile.edit`
-- `sessions.view`, `sessions.revoke`
-- `components.view`
+### Email
 
-### Route Structure
+Emails are written to `storage/logs/laravel.log` by default. Configure a mailer to send them:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=your-username
+MAIL_PASSWORD=your-password
+MAIL_FROM_ADDRESS=noreply@example.com
+```
+
+## 🔑 Roles & Permissions
+
+| Role | Access | Dashboard |
+|------|--------|-----------|
+| `super-admin` | Everything | `/admin/dashboard` |
+| `admin` | Users, own account, and components | `/admin/dashboard` |
+| `member` | Own account | `/dashboard` |
+
+`config/access.php` is the single source of truth:
 
 ```php
-// Public routes
-Route::get('/', ...);
-Route::get('/login', ...);
-Route::get('/register', ...);
+'permissions' => [
+    // ...
+    'report.view',
+    'report.export',
+],
 
-// Admin routes (super-admin & admin)
-Route::middleware(['auth', 'role:super-admin,admin'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index']);
-    Route::resource('users', UserController::class);
-    Route::resource('roles', RoleController::class);
-    Route::resource('permissions', PermissionController::class);
-    Route::get('/settings', ...);
-    Route::get('/components', ...);
-});
+'roles' => [
+    // ...
+    'editor' => ['dashboard.member', 'profile.view', 'profile.edit', 'report.view'],
+],
+```
 
-// Member routes
-Route::middleware(['auth', 'role:member'])->group(function () {
-    Route::get('/dashboard', ...);
-    Route::get('/profile', ...);
-    Route::get('/sessions', ...);
-});
+Apply your changes with the seeder. It only adds what is new, so changes made in the admin panel are kept:
+
+```bash
+php artisan db:seed --class=RolePermissionSeeder
+```
+
+Rules that are always enforced:
+
+- Nobody can grant a role or permission with more access than they have.
+- Only super admins can manage other super admins, and create or delete permissions.
+- The default roles and permissions cannot be deleted from the admin panel.
+- Users cannot delete or deactivate themselves, or change their own role.
+
+### Check permissions
+
+Always protect the route. Hiding a button does not protect the action behind it.
+
+```php
+// routes/web.php
+Route::get('/reports', ReportController::class)->middleware('can:report.view')->name('reports');
+```
+
+```jsx
+import { Button } from '@/Components/UI';
+import { usePermission } from '@/Hooks';
+
+export default function Reports() {
+    const { can } = usePermission();
+
+    return can('report.export') && <Button href={route('reports.export')}>Export</Button>;
+}
 ```
 
 ## 📁 Project Structure
 
 ```
 ├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/
-│   └── Models/
+│   ├── Actions/Fortify/         # Registration and password actions
+│   ├── Console/Commands/        # user:create-super-admin
+│   ├── Http/                    # Controllers, middleware, requests, responses
+│   ├── Models/
+│   ├── Policies/                # Who may manage which users and roles
+│   └── Support/
+├── config/access.php            # Roles, permissions, and access options
+├── database/                    # Migrations, factories, and seeders
 ├── resources/
-│   ├── js/
-│   │   ├── Components/        # Reusable React components
-│   │   │   ├── Dashboard/     # Dashboard-specific components
-│   │   │   ├── Layouts/       # Page layouts
-│   │   │   ├── Shared/        # Shared components
-│   │   │   └── UI/            # UI component library
-│   │   │       └── Form/      # Form components
-│   │   ├── Contexts/          # React contexts for state
-│   │   ├── Hooks/             # Custom React hooks
-│   │   ├── Pages/             # React pages
-│   │   │   ├── Auth/          # Authentication pages
-│   │   │   └── Dashboard/     # Dashboard pages
-│   │   ├── Utils/             # Utility functions
-│   │   └── app.jsx            # Main entry point
-│   └── css/
-│       └── app.css            # Tailwind CSS
-├── routes/
-│   └── web.php                # Application routes
-├── database/
-│   ├── migrations/
-│   └── seeders/
-└── tests/
+│   ├── css/app.css              # Tailwind CSS, color themes, and dark mode
+│   └── js/
+│       ├── Components/
+│       │   ├── Dashboard/       # Sidebar, page header, user and role forms
+│       │   ├── Gallery/         # Examples on the components page
+│       │   ├── Layouts/         # AuthLayout and DashboardLayout
+│       │   ├── Profile/
+│       │   ├── Shared/
+│       │   └── UI/              # Component library
+│       ├── config/navigation.js # Items of the sidebar
+│       ├── Contexts/            # Theme and alerts
+│       ├── Hooks/
+│       ├── Pages/
+│       ├── Utils/
+│       └── app.jsx              # Entry point
+├── routes/web.php
+└── tests/                       # PHPUnit, and Vitest in tests/js
 ```
 
 ## 🧩 Components
 
-Starter kit provides 40+ ready-to-use components with React 19:
+Log in as an admin and open `/admin/components` to try every component. Import them from `@/Components/UI`.
 
-### UI Components
-| Component | Description |
-|-----------|-------------|
-| `Button` | Button with variants (primary, secondary, danger, ghost, link) |
-| `Card` | Container with shadow and padding |
-| `Modal` | Dialog/popup with portal rendering |
-| `ConfirmModal` | Confirmation modal with callback |
-| `Alert` | Inline notification |
-| `AlertContainer` | Toast notifications with 6 positions |
-| `Badge` | Label/tag with colors |
-| `Avatar` | User avatar with fallback initials |
-| `Tabs` | Tab navigation |
-| `Accordion` | Collapsible content |
-| `Tooltip` | Hover tooltips |
-| `Progress` | Progress bar |
-| `Spinner` | Loading indicator |
-| `Skeleton` | Loading placeholder |
-| `Pagination` | Page navigation |
-| `Breadcrumb` | Navigation breadcrumbs |
-| `Dropdown` | Dropdown menu |
-| `EmptyState` | Empty state placeholder |
-| `StatCard` | Statistics card with icon |
-| `Toggle` | Toggle switch |
-
-### Form Components
-| Component | Description |
-|-----------|-------------|
-| `TextInput` | Text input with label and error |
-| `PasswordInput` | Password with visibility toggle |
-| `Select` | Custom select dropdown |
-| `MultiSelect` | Multi-value select with tags |
-| `Textarea` | Multi-line text input |
-| `Checkbox` | Custom checkbox |
-| `RadioOption` | Radio button options |
-| `DatePicker` | Calendar date picker |
-| `FileUpload` | Drag & drop file upload |
-| `TagInput` | Tag/chip input |
-
-View all components at `/admin/components` after login.
+| Group | Components |
+|-------|------------|
+| Core | `Button`, `Callout`, `Card`, `CardHeader`, `Modal`, `ConfirmModal` |
+| Forms | `TextInput`, `PasswordInput`, `Textarea`, `Select`, `MultiSelect`, `Checkbox`, `RadioOption`, `DatePicker`, `FileUpload`, `TagInput`, `Toggle` |
+| Data display | `Table`, `Avatar`, `Badge`, `StatCard`, `Pagination`, `EmptyState` |
+| Feedback | `Spinner`, `Skeleton`, `Progress`, `AlertContainer`, `Tooltip` |
+| Navigation | `Tabs`, `Accordion`, `Dropdown`, `Breadcrumb` |
 
 ## 🎨 Customization
 
-### Changing Theme
+### Add a page
 
-1. Via UI:
-   - Login as admin
-   - Go to Settings
-   - Select desired theme
+1. Add a route with a permission to `routes/web.php`:
 
-2. Adding new theme:
-```jsx
-// resources/js/Contexts/ThemeContext.jsx
-const presetThemes = {
-    indigo: {
-        name: 'Indigo Night',
-        primary600: '#4f46e5',
-    },
-    // ... add more themes
-};
-```
+   ```php
+   Route::inertia('/reports', 'Dashboard/Reports')->middleware('can:report.view')->name('reports');
+   ```
 
-3. Update CSS variables:
-```css
-/* resources/css/app.css */
-[data-theme='indigo'] {
-    --theme-primary-50: #eef2ff;
-    --theme-primary-100: #e0e7ff;
-    /* ... other color shades */
-}
-```
+2. Create `resources/js/Pages/Dashboard/Reports.jsx`. Pages in `Dashboard/` and `Auth/` get their layout automatically:
 
-### Adding Role & Permission
+   ```jsx
+   import { Head } from '@inertiajs/react';
+   import PageHeader from '@/Components/Dashboard/PageHeader';
+
+   export default function Reports() {
+       return (
+           <>
+               <Head title="Reports" />
+               <PageHeader title="Reports" description="Everything that happened." />
+           </>
+       );
+   }
+   ```
+
+3. Add the page to the sidebar in `resources/js/config/navigation.js`:
+
+   ```js
+   { label: 'Reports', route: 'reports', icon: ChartBarIcon, permission: 'report.view' },
+   ```
+
+### Show a notification
+
+Flash a message on the server, or use the hook in React:
 
 ```php
-// database/seeders/RolePermissionSeeder.php
-
-// Add new permissions
-$permissions = [
-    // ... existing
-    'report.view',
-    'report.export',
-];
-
-// Create new role
-$editor = Role::create(['name' => 'editor']);
-$editor->givePermissionTo(['report.view', 'report.export']);
-
-// Run: php artisan db:seed --class=RolePermissionSeeder
+return to_route('reports')->with('success', 'Report created.'); // or error, warning, info
 ```
 
-### Using Permissions in React
-
 ```jsx
-import { usePage } from '@inertiajs/react';
+const { success } = useAlert();
 
-function MyComponent() {
-    const { auth } = usePage().props;
-    const user = auth?.user;
-    
-    const canCreateUser = user?.permissions?.includes('user.create');
-    const isAdmin = user?.roles?.some(r => ['admin', 'super-admin'].includes(r));
-    
-    return (
-        <>
-            {canCreateUser && (
-                <Button>Create User</Button>
-            )}
-        </>
-    );
-}
+success('Copied!');
 ```
 
-### Creating Custom Hooks
+### Add a color theme
 
-```jsx
-// resources/js/Hooks/usePermission.js
-import { usePage } from '@inertiajs/react';
+1. Add the colors to `resources/css/app.css`:
 
-export function usePermission() {
-    const { auth } = usePage().props;
-    const user = auth?.user;
-    
-    const can = (permission) => {
-        return user?.permissions?.includes(permission) ?? false;
-    };
-    
-    const hasRole = (role) => {
-        return user?.roles?.includes(role) ?? false;
-    };
-    
-    return { can, hasRole, user };
-}
+   ```css
+   [data-theme='indigo'] {
+       --theme-primary-50: #eef2ff;
+       /* ... 100 to 800 */
+       --theme-primary-900: #312e81;
+   }
+   ```
+
+2. Add the theme to `THEMES` in `resources/js/Contexts/ThemeContext.jsx`:
+
+   ```js
+   indigo: { name: 'Indigo', preview: ['#a5b4fc', '#6366f1', '#4338ca'] },
+   ```
+
+Use the `primary-*` classes for the theme color and `bg-surface` for cards, so your pages work with every theme and in dark mode.
+
+## ✅ Quality Checks
+
+| Command | Description |
+|---------|-------------|
+| `composer test` | Run the PHP tests |
+| `composer lint` | Check the PHP code style (Pint) and types (Larastan) |
+| `composer format` | Fix the PHP code style |
+| `npm test` | Run the JavaScript tests |
+| `npm run lint` | Check the JavaScript code (ESLint) |
+| `npm run format` | Format the JavaScript and CSS code (Prettier) |
+
+## 🚢 Deployment
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+
+php artisan migrate --force
+php artisan db:seed --force   # roles and permissions only
+php artisan optimize
+```
+
+Set `APP_ENV=production`, `APP_DEBUG=false`, and `SESSION_SECURE_COOKIE=true` in `.env`, then create the first account:
+
+```bash
+php artisan user:create-super-admin
 ```
 
 ## 📚 Resources
 
-- [Laravel Documentation](https://laravel.com/docs)
-- [Inertia.js Documentation](https://inertiajs.com)
-- [React Documentation](https://react.dev)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+- [Laravel](https://laravel.com/docs)
+- [Inertia.js](https://inertiajs.com)
+- [React](https://react.dev)
+- [Tailwind CSS](https://tailwindcss.com/docs)
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome! Please feel free to submit a pull request.
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add an amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a pull request
 
 ## 📝 License
 
@@ -446,9 +354,3 @@ This project is open-sourced software licensed under the [MIT license](https://o
 ## 👨‍💻 Author
 
 Created with ❤️ for the Laravel & React community
-
----
-
-<p align="center">
-  <strong>Happy Coding! 🎉</strong>
-</p>
